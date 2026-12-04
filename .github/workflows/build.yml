@@ -20,6 +20,9 @@ jobs:
           - os: windows-latest
             build_type: Release
             artifact_name: CameraGeometry-windows-x64
+          - os: windows-latest
+            build_type: Debug
+            artifact_name: CameraGeometry-windows-x64
           - os: ubuntu-latest
             build_type: Release
             artifact_name: CameraGeometry-linux-x64
