@@ -127,3 +127,10 @@ install(
         ${CMAKE_CURRENT_BINARY_DIR}/CameraGeometryConfigVersion.cmake
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/CameraGeometry
 )
+
+
+include(CTest)
+
+if(BUILD_TESTING)
+    add_subdirectory(tests)
+endif()
