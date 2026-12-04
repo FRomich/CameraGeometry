@@ -20,7 +20,7 @@ namespace CameraGeometry
                 std::isfinite(point.z);
         }
 
-        bool isValidRotation(const Matrix3x3& rotation) noexcept
+        bool isValidTransform(const Matrix3x3& rotation) noexcept
         {
             Eigen::Matrix3d matrix;
 
@@ -40,7 +40,7 @@ namespace CameraGeometry
             if ((matrix.transpose() * matrix - identity).norm() > RotationTolerance)
                 return false;
 
-            if (std::abs(matrix.determinant() - 1.0) > RotationTolerance)
+            if (std::abs(std::abs(matrix.determinant()) - 1.0) > RotationTolerance)
                 return false;
 
             return true;
@@ -52,7 +52,7 @@ namespace CameraGeometry
         const Point3D& translation,
         const Matrix3x3& rotation) noexcept
     {
-        if (!isFinite(translation) || !isValidRotation(rotation))
+        if (!isFinite(translation) || !isValidTransform(rotation))
             return false;
 
         m_translation = translation;
@@ -66,7 +66,7 @@ namespace CameraGeometry
     {
         return m_valid &&
             isFinite(m_translation) &&
-            isValidRotation(m_rotation);
+            isValidTransform(m_rotation);
     }
 
 }
