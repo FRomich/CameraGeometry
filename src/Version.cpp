@@ -1,4 +1,4 @@
-#include <CameraGeometry\Version.h>
+#include <CameraGeometry/Version.h>
 
 namespace CameraGeometry
 {
