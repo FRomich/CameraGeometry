@@ -24,7 +24,9 @@ target_compile_features(CameraGeometryTests PRIVATE cxx_std_20)
 
 include(GoogleTest)
 
-gtest_discover_tests(CameraGeometryTests)
+gtest_discover_tests(CameraGeometryTests
+    DISCOVERY_MODE PRE_TEST
+)
 
 if(WIN32)
     add_custom_command(TARGET CameraGeometryTests POST_BUILD
