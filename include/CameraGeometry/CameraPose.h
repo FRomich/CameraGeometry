@@ -8,12 +8,12 @@ namespace CameraGeometry
 {
 
     /// <summary>
-    /// Camera pose defined by translation and rotation.
+    /// Camera pose defined by translation and an orthogonal camera-to-world transform.
     /// The pose transforms points from camera coordinates
     /// to world coordinates:
     /// P_world = R * P_camera + t
     /// Translation represents the camera position in world coordinates.
-    /// Rotation represents the camera orientation relative to the world frame.
+    /// The transform may have determinant -1 when the world frame is left-handed.
     /// </summary>
 class CAMERAGEOMETRY_API CameraPose
 {

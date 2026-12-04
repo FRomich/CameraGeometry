@@ -19,6 +19,12 @@ struct ImagePoints
 
 /// <summary>
 /// Pairwise distances between four points in millimeters.
+/// rt_rb
+/// rt_lt
+/// rt_lb
+/// rb_lt
+/// rb_lb
+/// lt_lb
 /// </summary>
 struct PointDistances
 {

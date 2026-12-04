@@ -12,6 +12,9 @@ namespace CameraGeometry
 /// Transforms coordinates between camera, world and image spaces.
 ///
 /// Camera coordinates use the X-right, Y-down, Z-forward convention.
+/// In the world frame used by CameraPoseEstimator, the origin is lt,
+/// +X points from lt to rt, +Y points from lt to lb, and +Z is opposite
+/// to the normal given by X cross Y (a left-handed coordinate system).
 /// Camera pose transforms camera coordinates into world coordinates:
 ///
 /// P_world = R * P_camera + t

@@ -6,10 +6,6 @@
 #include <array>
 #include <cmath>
 
-//temp
-#include <iostream>
-#include <iomanip>
-
 namespace CameraGeometry::Internal
 {
 
@@ -62,40 +58,42 @@ bool reconstructPoints(
     const double rt_lt = distances[1];
     const double rt_lb = distances[2];
     const double rb_lt = distances[3];
-    const double rb_lb = distances[4];
+    const double lt_lb = distances[5];
 
-    if (rt_rb <= Epsilon)
+    if (rt_lt <= Epsilon)
         return false;
 
-    // Initial coordinates of lt.
-    const double lt_x =
-        (rt_lt * rt_lt + rt_rb * rt_rb -
-         rb_lt * rb_lt) / (2.0 * rt_rb);
+    // The origin is lt and the X axis points from lt to rt.
+    const double rt_x = rt_lt;
 
-    double lt_y_squared =
-        rt_lt * rt_lt - lt_x * lt_x;
+    // Initialize rb and lb on the positive side of the X axis.
+    const double rb_x =
+        (rb_lt * rb_lt + rt_x * rt_x -
+         rt_rb * rt_rb) / (2.0 * rt_x);
 
-    if (lt_y_squared <= Epsilon)
+    const double rb_y_squared =
+        rb_lt * rb_lt - rb_x * rb_x;
+
+    if (rb_y_squared <= Epsilon)
         return false;
 
-    const double lt_y = std::sqrt(lt_y_squared);
+    const double rb_y = std::sqrt(rb_y_squared);
 
-    // Initial coordinates of lb.
     const double lb_x =
-        (rt_lb * rt_lb + rt_rb * rt_rb -
-         rb_lb * rb_lb) / (2.0 * rt_rb);
+        (lt_lb * lt_lb + rt_x * rt_x -
+         rt_lb * rt_lb) / (2.0 * rt_x);
 
-    double lb_y_squared =
-        rt_lb * rt_lb - lb_x * lb_x;
+    const double lb_y_squared =
+        lt_lb * lt_lb - lb_x * lb_x;
 
     if (lb_y_squared <= Epsilon)
         return false;
 
     const double lb_y = std::sqrt(lb_y_squared);
 
-    // Variables: lt.x, lt.y, lb.x, lb.y.
+    // Variables: rb.x, rb.y, lb.x, lb.y.
     Eigen::Vector4d parameters(
-        lt_x, lt_y, lb_x, lb_y);
+        rb_x, rb_y, lb_x, lb_y);
 
     const std::array<double, 6> target
     {
@@ -113,9 +111,9 @@ bool reconstructPoints(
     {
         const Eigen::Vector3d points[4]
         {
-            Eigen::Vector3d::Zero(),
-            Eigen::Vector3d(rt_rb, 0.0, 0.0),
+            Eigen::Vector3d(rt_x, 0.0, 0.0),
             Eigen::Vector3d(parameters[0], parameters[1], 0.0),
+            Eigen::Vector3d::Zero(),
             Eigen::Vector3d(parameters[2], parameters[3], 0.0)
         };
 
@@ -145,9 +143,9 @@ bool reconstructPoints(
 
             residual[i] = length - target[i];
 
-            if (first >= 2)
+            if (first == 1 || first == 3)
             {
-                const int offset = (first - 2) * 2;
+                const int offset = first == 1 ? 0 : 2;
 
                 jacobian(i, offset) =
                     difference.x() / length;
@@ -156,9 +154,9 @@ bool reconstructPoints(
                     difference.y() / length;
             }
 
-            if (second >= 2)
+            if (second == 1 || second == 3)
             {
-                const int offset = (second - 2) * 2;
+                const int offset = second == 1 ? 0 : 2;
 
                 jacobian(i, offset) =
                     -difference.x() / length;
@@ -198,11 +196,14 @@ bool reconstructPoints(
 
     const Eigen::Vector3d points[4]
     {
-        Eigen::Vector3d::Zero(),
-        Eigen::Vector3d(rt_rb, 0.0, 0.0),
+        Eigen::Vector3d(rt_x, 0.0, 0.0),
         Eigen::Vector3d(parameters[0], parameters[1], 0.0),
+        Eigen::Vector3d::Zero(),
         Eigen::Vector3d(parameters[2], parameters[3], 0.0)
     };
+
+    if (parameters[1] <= Epsilon || parameters[3] <= Epsilon)
+        return false;
 
     double sumSquaredError = 0.0;
     double maxError = 0.0;
@@ -221,34 +222,6 @@ bool reconstructPoints(
 
     const double calculatedRms =
         std::sqrt(sumSquaredError / 6.0);
-
-    //temp
-    std::cout << std::fixed << std::setprecision(6);
-
-    std::cout << "\nPoint configuration errors:\n";
-
-    for (int i = 0; i < 6; ++i)
-    {
-        const int first = Pairs[i].first;
-        const int second = Pairs[i].second;
-
-        const double calculated =
-            (points[first] - points[second]).norm();
-
-        const double error = calculated - target[i];
-
-        std::cout
-            << "Pair " << i
-            << ": target = " << target[i]
-            << ", calculated = " << calculated
-            << ", error = " << error
-            << " mm\n";
-    }
-
-    std::cout << "RMS error: " << calculatedRms << " mm\n";
-    std::cout << "Max error: " << maxError << " mm\n";
-
-    //temp
 
     if (!std::isfinite(calculatedRms) ||
         maxError > MaxDistanceError)

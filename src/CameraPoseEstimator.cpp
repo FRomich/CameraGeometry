@@ -464,14 +464,18 @@ namespace CameraGeometry
         for (int row = 0; row < 3; ++row)
         {
             for (int col = 0; col < 3; ++col)
-                rotation.m[row][col] = rotationWC(row, col);
+                rotation.m[row][col] = row == 2
+                    ? -rotationWC(row, col)
+                    : rotationWC(row, col);
         }
 
+        // Reflect the internal right-handed solution into the left-handed
+        // world frame (z is opposite to x cross y).
         const Point3D translation
         {
             translationWC.x(),
             translationWC.y(),
-            translationWC.z()
+            -translationWC.z()
         };
 
         CameraPose calculatedPose;

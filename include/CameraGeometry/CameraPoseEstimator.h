@@ -10,6 +10,8 @@ namespace CameraGeometry
 
     /// <summary>
     /// Estimates camera pose from four coplanar points and their distances.
+    /// The world frame has its origin at lt, +X toward rt, +Y toward lb,
+    /// and +Z opposite to X cross Y.
     /// </summary>
     class CAMERAGEOMETRY_API CameraPoseEstimator
     {
