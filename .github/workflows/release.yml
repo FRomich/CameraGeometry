@@ -1,48 +1,74 @@
+
 name: Release CameraGeometry
 
 on:
   push:
-    tags:
-      - "v*"
-  workflow_dispatch:
+    branches:
+      - main
 
 permissions:
   contents: write
 
 jobs:
+
   validate:
-    name: Validate release version
+    name: Validate release commit
     runs-on: ubuntu-latest
+
+    outputs:
+      is_release: ${{ steps.check.outputs.is_release }}
+      version: ${{ steps.check.outputs.version }}
 
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
-      - name: Check tag and project version
+      - name: Check commit message and version
+        id: check
         shell: bash
         run: |
-          PROJECT_VERSION=$(sed -nE \
-            's/^[[:space:]]*VERSION[[:space:]]+([0-9]+\.[0-9]+\.[0-9]+).*$/\1/p' \
-            CMakeLists.txt | head -n 1)
+          COMMIT_MESSAGE=$(git log -1 --pretty=%B)
 
-          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          echo "Commit message:"
+          echo "$COMMIT_MESSAGE"
 
-          echo "Project version: ${PROJECT_VERSION}"
-          echo "Git tag version: ${TAG_VERSION}"
+          if ! echo "$COMMIT_MESSAGE" | grep -qi "release"; then
+            echo "is_release=false" >> "$GITHUB_OUTPUT"
+            echo "Regular commit. Release skipped."
+            exit 0
+          fi
+
+          echo "Release commit detected"
+
+          PROJECT_VERSION=$(grep -oE \
+            'VERSION[[:space:]]+[0-9]+\.[0-9]+\.[0-9]+' \
+            CMakeLists.txt | head -n 1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
 
           if [ -z "$PROJECT_VERSION" ]; then
             echo "ERROR: Could not find project version in CMakeLists.txt"
             exit 1
           fi
 
-          if [ "$PROJECT_VERSION" != "$TAG_VERSION" ]; then
-            echo "ERROR: Git tag does not match project version"
+          TAG="v${PROJECT_VERSION}"
+
+          echo "Project version: ${PROJECT_VERSION}"
+          echo "Release tag: ${TAG}"
+
+          if git ls-remote --exit-code --tags origin "refs/tags/${TAG}" > /dev/null 2>&1; then
+            echo "ERROR: Tag ${TAG} already exists"
             exit 1
           fi
+
+          echo "is_release=true" >> "$GITHUB_OUTPUT"
+          echo "version=${PROJECT_VERSION}" >> "$GITHUB_OUTPUT"
 
   build:
     name: Build (${{ matrix.os }})
     needs: validate
+    if: needs.validate.outputs.is_release == 'true'
+
     runs-on: ${{ matrix.os }}
 
     strategy:
@@ -121,22 +147,44 @@ jobs:
 
   release:
     name: Publish GitHub Release
-    needs: build
+    needs:
+      - validate
+      - build
+
+    if: needs.validate.outputs.is_release == 'true' && needs.build.result == 'success'
+
     runs-on: ubuntu-latest
 
     steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
       - name: Download release archives
         uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
 
+      - name: Create and push Git tag
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          TAG="v${VERSION}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git tag -a "$TAG" "$GITHUB_SHA" -m "CameraGeometry ${VERSION}"
+          git push origin "$TAG"
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: CameraGeometry ${{ github.ref_name }}
+          tag_name: v${{ needs.validate.outputs.version }}
+          name: CameraGeometry ${{ needs.validate.outputs.version }}
           generate_release_notes: true
           files: dist/*
           draft: false
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          prerelease: ${{ contains(needs.validate.outputs.version, '-') }}
