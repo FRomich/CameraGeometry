@@ -11,6 +11,7 @@ using namespace CameraGeometry;
 namespace
 {
     constexpr double kTolerance = 1e-6;
+    constexpr double distTolerance = 0.1;
     constexpr double kMaxReprojectionError = 1.0;
 
     CameraIntrinsics createIntrinsics()
@@ -139,6 +140,11 @@ TEST(CameraPoseEstimatorTests, CalculatePoseProducesFiniteTranslation)
         createDistances(),
         pose,
         reprojectionError));
+    
+    EXPECT_NEAR(pose.translation().x, 599.826, distTolerance);
+    EXPECT_NEAR(pose.translation().y, 1700.7, distTolerance);
+    EXPECT_NEAR(pose.translation().z, 657.368, distTolerance);
+
 
     EXPECT_TRUE(std::isfinite(pose.translation().x));
     EXPECT_TRUE(std::isfinite(pose.translation().y));
@@ -162,11 +168,18 @@ TEST(CameraPoseEstimatorTests, CalculatePoseProducesFiniteRotation)
 
     const Matrix3x3& rotation = pose.rotation();
 
+    double test[3][3] = {
+        {0.999995,  -0.0013291, -0.00280054},
+        { -0.0012193, 0.66196, -0.749538},
+        { -0.00285006 - 0.749538 - 0.661956}
+    };
+
     for (int row = 0; row < 3; ++row)
     {
         for (int column = 0; column < 3; ++column)
         {
             EXPECT_TRUE(std::isfinite(rotation.m[row][column]));
+            EXPECT_NEAR(rotation.m[row][column], test[row][column], kTolerance);
         }
     }
 }
