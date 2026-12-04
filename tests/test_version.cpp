@@ -4,7 +4,13 @@
 
 TEST(VersionTests, VersionIsNotEmpty)
 {
-    const auto v = CameraGeometry::version();
+    const char* v = CameraGeometry::version();
 
-    EXPECT_FALSE(v.empty());
+    ASSERT_NE(v, nullptr);
+    EXPECT_STRNE(v, "");
+}
+
+TEST(VersionTests, VersionHasExpectedValue)
+{
+    EXPECT_STREQ(CameraGeometry::version(), "1.0.0");
 }
