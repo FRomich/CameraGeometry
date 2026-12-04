@@ -1,0 +1,66 @@
+name: Build CameraGeometry
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.os }} / ${{ matrix.build_type }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            build_type: Release
+            artifact_name: CameraGeometry-windows-x64
+          - os: ubuntu-latest
+            build_type: Release
+            artifact_name: CameraGeometry-linux-x64
+          - os: macos-latest
+            build_type: Release
+            artifact_name: CameraGeometry-macos-arm64
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: >
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          -DCMAKE_INSTALL_PREFIX=${{ github.workspace }}/package
+        if: runner.os != 'Windows'
+
+      - name: Configure CMake (Windows)
+        run: >
+          cmake -S . -B build
+          -G "Visual Studio 17 2022"
+          -A x64
+          -DCMAKE_INSTALL_PREFIX=${{ github.workspace }}/package
+        if: runner.os == 'Windows'
+
+      - name: Build
+        run: cmake --build build --config ${{ matrix.build_type }} --parallel
+
+      - name: Run tests
+        run: ctest --test-dir build -C ${{ matrix.build_type }} --output-on-failure
+
+      - name: Install library
+        run: cmake --install build --config ${{ matrix.build_type }} --prefix package
+
+      - name: Upload build package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: package/
+          if-no-files-found: error
+          retention-days: 14
