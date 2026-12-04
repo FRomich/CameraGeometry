@@ -12,6 +12,7 @@ add_executable(CameraGeometryTests
     test_intrinsics.cpp
     test_plane.cpp
     test_camera_pose.cpp
+    test_coordinate_transformer.cpp
 )
 
 target_link_libraries(CameraGeometryTests
