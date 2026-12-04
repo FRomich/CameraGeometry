@@ -2,7 +2,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(CameraGeometry
-    VERSION 1.0.4
+    VERSION 1.0.5
     DESCRIPTION "Camera geometry and coordinate transformation library"
     LANGUAGES CXX
 )
