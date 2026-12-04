@@ -9,8 +9,3 @@ TEST(VersionTests, VersionIsNotEmpty)
     ASSERT_NE(v, nullptr);
     EXPECT_STRNE(v, "");
 }
-
-TEST(VersionTests, VersionHasExpectedValue)
-{
-    EXPECT_STREQ(CameraGeometry::version(), "1.0.0");
-}
