@@ -4,6 +4,6 @@ namespace CameraGeometry
 {
     const char* version()
     {
-        return "1.0.0";
+        return CAMERAGEOMETRY_VERSION;
     }
 }

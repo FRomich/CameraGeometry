@@ -78,6 +78,7 @@ target_compile_features(CameraGeometry
 target_compile_definitions(CameraGeometry
     PRIVATE
         CAMERAGEOMETRY_EXPORTS
+        CAMERAGEOMETRY_VERSION="${PROJECT_VERSION}"
 )
 
 set_target_properties(CameraGeometry PROPERTIES
